@@ -1827,10 +1827,10 @@ function talentView(data) {
   const evs = (getEvents().events || []).map(function(e){
     return { id: String(e.id), name: String(e.name || ''), start: evTime_(e.startDate, e.startTime), end: evTime_(e.endDate, e.endTime) };
   }).filter(function(e){ return e.id && e.start && e.start <= now; }).sort(function(a, b){ return b.start - a.start; });
-  // 見られるのは、いま開催中のイベントだけ（2026-11-24）
+  // 演者が見られるのは、開催中のイベント。開催中のイベントがなければ、直近に終わったイベント（終了後も最終結果と投票者一覧を見られる。2026-11-30）
   //  管理者は、過去のイベントも選んで見られる（指定がなければ開催中、なければ直近のイベント）
   const cur = evs.filter(function(e){ return now >= e.start && now <= e.end; })[0];
-  const ev = admin ? (evs.filter(function(e){ return e.id === String(data.evId || ''); })[0] || cur || evs[0]) : cur;
+  const ev = admin ? (evs.filter(function(e){ return e.id === String(data.evId || ''); })[0] || cur || evs[0]) : (cur || evs[0]);
   if (!ev) return { ok: true, admin: admin, model: { id: t.modelId, name: t.name }, events: [], event: null, at: now };
   const agg = talentAgg_(ev.id);
   const models = talentModels_();
