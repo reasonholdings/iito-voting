@@ -3687,7 +3687,8 @@ function applyRowFilter(tbodyId,inputId){
 function renderEvList(){
   const el=document.getElementById('ev-list');el.innerHTML='';
   if(!events.length){el.innerHTML='<p style="font-size:13px;color:var(--sub);text-align:center;padding:20px 0">イベントがありません</p>';return;}
-  events.forEach((ev,i)=>{
+  // 新しく追加したイベントほど上に出す（追加した順の逆＝新しい順。2026-12-03）。並べ替えるのは表示だけで、保存している順番は変えない
+  events.map((ev,i)=>[ev,i]).reverse().forEach(([ev,i])=>{
     const end=getEvEnd(ev),start=getEvStart(ev),now=new Date();
     const ended=end&&now>end,before=start&&now<start;
     const st=ended?'終了':before?'開催前':'開催中';
