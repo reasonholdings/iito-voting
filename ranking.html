@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ランキング｜iito members 推しモデル投票</title>
+<meta name="description" content="iito members 推しモデル投票のいまのランキング">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<!--
+  誰でも見られるランキング（ログイン不要。2026-12-06）
+  ・GAS の publicRanking から、モデルごとの順位と合計票数だけを受け取って表示する（投票者の名前や内訳は扱わない）
+  ・開催中のイベントを表示。開催中がなければ、次のイベントが始まるまで直近のイベントの最終結果を表示
+  ・表示中は1分ごとに自動で取り直す。?demo=1 で架空のデータを表示
+-->
+<style>
+:root{--ac:#D81B60;--ac-l:#FFE4EE;--tx:#1F1A1C;--sub:#8A7F84;--bd:#ECE7EA;--card:#FFFFFF;--bg:#F7F5F6;--gold:#B8860B;--silver:#7C8794;--bronze:#A0522D}
+@media (prefers-color-scheme: dark){:root{--ac:#F08CB4;--ac-l:rgba(240,140,180,.14);--tx:#F4F1F3;--sub:#A9A0A5;--bd:#2E2A2D;--card:#1B181A;--bg:#111012;--gold:#E8C766;--silver:#C9D1DA;--bronze:#E0A97E}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:'Noto Sans JP',-apple-system,BlinkMacSystemFont,'Hiragino Sans',sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+.brand{font-size:13px;font-weight:900;color:var(--ac);letter-spacing:.04em}
+h1{font-size:24px;font-weight:900;margin:6px 0 0;line-height:1.35}
+.evn{font-size:14px;color:var(--sub);margin-top:6px;line-height:1.5;word-break:break-word}
+.st{display:inline-block;margin-top:10px;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;background:var(--ac-l);color:var(--ac)}
+.st b{font-variant-numeric:tabular-nums}
+.st.end{background:rgba(184,134,11,.12);color:var(--gold)}
+.sum{margin-top:14px;font-size:13px;color:var(--sub)}
+.sum b{font-size:20px;color:var(--tx);font-weight:900;font-variant-numeric:tabular-nums}
+.list{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px 16px}
+.rk{width:34px;flex:none;text-align:center;font-size:20px;font-weight:900;color:var(--sub);font-variant-numeric:tabular-nums}
+.nm{flex:1;min-width:0;font-size:16px;font-weight:700;word-break:break-all}
+.vt{flex:none;font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}
+.vt small{font-size:11px;font-weight:700;color:var(--sub);margin-left:2px}
+.row.t1,.row.t2,.row.t3{padding:16px}
+.row.t1 .nm,.row.t2 .nm,.row.t3 .nm{font-size:18px}
+.row.t1 .vt,.row.t2 .vt,.row.t3 .vt{font-size:22px}
+.row.t1{border:2px solid var(--gold)}.row.t1 .rk{color:var(--gold);font-size:26px}
+.row.t2{border:2px solid var(--silver)}.row.t2 .rk{color:var(--silver);font-size:24px}
+.row.t3{border:2px solid var(--bronze)}.row.t3 .rk{color:var(--bronze);font-size:24px}
+.note{margin-top:18px;font-size:11.5px;color:var(--sub);line-height:1.7}
+.upd{margin-top:14px;font-size:12px;color:var(--sub);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.upd button{font-family:inherit;font-size:12px;font-weight:700;border:1.5px solid var(--ac);color:var(--ac);background:transparent;border-radius:999px;padding:6px 14px;cursor:pointer}
+.upd button:disabled{opacity:.5}
+.to-app{display:block;margin:22px auto 0;text-align:center;background:var(--ac);color:#fff;text-decoration:none;font-weight:700;font-size:15px;border-radius:999px;padding:14px;max-width:360px}
+@media (prefers-color-scheme: dark){.to-app{color:#1B0E14}}
+.empty,.err{margin-top:40px;text-align:center;color:var(--sub);font-size:14px;line-height:1.8}
+.boot{margin-top:80px;text-align:center;color:var(--sub);font-size:14px}
+.spin{display:inline-block;width:22px;height:22px;border:3px solid var(--bd);border-top-color:var(--ac);border-radius:50%;animation:sp .8s linear infinite;vertical-align:middle}
+.spin.sm{width:12px;height:12px;border-width:2px;margin-right:4px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.demo{background:#FFF4E5;border-bottom:1px solid #F0A020;color:#7A4A00;font-size:12px;text-align:center;padding:8px 14px}
+.foot{margin-top:28px;text-align:center;font-size:11px;color:var(--sub)}
+</style>
+</head>
+<body>
+<div id="app"><div class="boot"><span class="spin"></span><div style="margin-top:10px">読み込み中...</div></div></div>
+<script>
+const GAS_URL='https://script.google.com/macros/s/AKfycbw5EGadYPogNQ5_8KMtedFfz3QLoPBYZj7sa-tCpvgIXh2ZaaYXkHZs755VFS0FcbR1Gw/exec';
+const GAS_KEY='iito2026secret';
+const Q=new URLSearchParams(location.search);
+const DEMO=Q.get('demo')==='1';
+const app=document.getElementById('app');
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=n=>Number(n||0).toLocaleString();
+const pad=n=>String(n).padStart(2,'0');
+let data=null,busy=false,cdTimer=null;
+
+async function gas(action,payload={}){
+  if(DEMO)return demo();
+  try{
+    const body=JSON.stringify({key:GAS_KEY,action,...payload});
+    const res=await fetch(GAS_URL+'?d='+encodeURIComponent(body),{method:'GET'});
+    return await res.json();
+  }catch(e){return null;}
+}
+async function load(){
+  if(busy)return;busy=true;
+  const b=document.getElementById('upd-btn');if(b){b.disabled=true;b.innerHTML='<span class="spin sm"></span>更新中';}
+  const r=await gas('publicRanking');busy=false;
+  if(!r||!r.ok){
+    if(!data){app.innerHTML='<div class="wrap"><div class="err">ランキングを読み込めませんでした。<br>通信環境を確認して、ページを開き直してください。</div></div>';}
+    else if(b){b.disabled=false;b.textContent='いま更新';}
+    return;
+  }
+  data=r;render();
+}
+function cdText(end){
+  const ms=end-Date.now();
+  if(ms<=0)return '';
+  const d=Math.floor(ms/86400000),h=Math.floor(ms/3600000)%24,m=Math.floor(ms/60000)%60,s=Math.floor(ms/1000)%60;
+  return `投票終了まで <b>${d?d+'日 ':''}${pad(h)}:${pad(m)}:${pad(s)}</b>`;
+}
+function render(){
+  const d=data;
+  const top=(DEMO?'<div class="demo"><b>テストモード</b>：架空のデータです（本番のデータではありません）</div>':'');
+  if(!d.event){app.innerHTML=top+`<div class="wrap"><div class="brand">iito members</div><h1>推しモデルランキング</h1><div class="empty">いま表示できる投票イベントはありません。</div><a class="to-app" href="./">投票アプリを開く</a></div>`;return;}
+  const ended=Date.now()>d.event.end;
+  const at=new Date(d.at);
+  const stamp=`${at.getMonth()+1}/${at.getDate()} ${pad(at.getHours())}:${pad(at.getMinutes())}時点`;
+  const rows=(d.ranking||[]).map(r=>`<div class="row${r.rank<=3&&r.total>0?' t'+r.rank:''}"><div class="rk">${r.rank}</div><div class="nm">${esc(r.name)}</div><div class="vt">${num(r.total)}<small>票</small></div></div>`).join('');
+  app.innerHTML=top+`<div class="wrap">
+    <div class="brand">iito members</div>
+    <h1>${ended?'最終ランキング':'いまのランキング'}</h1>
+    <div class="evn">${esc(d.event.name)}</div>
+    ${ended?'<div class="st end">このイベントは終了しました（最終結果）</div>':`<div class="st" id="cd">${cdText(d.event.end)}</div>`}
+    <div class="sum">総投票数 <b>${num(d.total)}</b> 票</div>
+    <div class="list">${rows||'<div class="empty">まだ投票がありません。</div>'}</div>
+    <div class="upd"><span>${stamp}${ended?'':'・1分ごとに自動更新'}</span><button id="upd-btn" onclick="load()">いま更新</button></div>
+    <p class="note">※ 票数は、プラン票と投票券（有料・無料）の票の合計です。投票券の票は、運営が購入の記録を取り込んだ時点で反映されるため、反映まで時間がかかることがあります。</p>
+    <a class="to-app" href="./">投票アプリを開く</a>
+    <div class="foot">iito JAPAN</div>
+  </div>`;
+  clearInterval(cdTimer);
+  if(!ended)cdTimer=setInterval(()=>{const el=document.getElementById('cd');if(!el)return;const t=cdText(d.event.end);if(t)el.innerHTML=t;else{clearInterval(cdTimer);load();}},1000);
+}
+function demo(){
+  const names=['もも','浅浜サク','けいか','ななみ','Mare','七瀬莉海','ひかる','ゆか','acho','まゆ'];
+  const tot=[842,610,512,433,388,301,250,198,120,64];
+  const ranking=names.map((n,i)=>({modelId:'m'+i,name:n,total:tot[i],rank:i+1}));
+  const now=Date.now();
+  return {ok:true,event:{id:'e1',name:'Self Promotion Digital Magazine表紙/裏表紙獲得イベント',start:now-86400000,end:now+86400000*3+3600000*5},ranking,total:tot.reduce((a,b)=>a+b,0),at:now};
+}
+load();
+setInterval(()=>{if(!document.hidden&&data&&data.event&&Date.now()<=data.event.end)load();},60000);
+</script>
+</body>
+</html>
