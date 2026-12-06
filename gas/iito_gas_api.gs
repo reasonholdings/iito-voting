@@ -100,6 +100,7 @@ function handleAction(action, data) {
   if (action === 'setPin')      return setPin(data);
   if (action === 'pinLogin')    return pinLogin(data);
   if (action === 'adminLogin')  return adminLogin(data);
+  if (action === 'publicRanking') return publicRanking(data); // ログインなしで見られるモデルのランキング（2026-12-06）
   if (action === 'talentView')  return talentView(data); // 演者ページ（専用リンクの鍵が必要）
   if (action === 'talentAgree') return talentAgree(data); // 演者ページの注意事項への承認を記録
   // 投票者本人
@@ -1810,6 +1811,32 @@ function talentAgree(data) {
   if (!sh) { sh = ss.insertSheet(SHEET_TALENT_AGREE); sh.appendRow(['日時', 'モデルID', 'モデル名', '鍵の末尾', '端末']); sh.setFrozenRows(1); }
   sh.appendRow([new Date(), t.modelId, t.name, t.key.slice(-6), String(data.ua || '').slice(0, 300)]);
   return { ok: true };
+}
+// ════════════════════════════════════════
+// 誰でも見られるランキング（ログイン不要。2026-12-06）
+//  ・モデルごとの順位と合計票数（プラン票＋投票券の票）だけを返す。投票者の名前・票の内訳は返さない
+//  ・対象は開催中のイベント。開催中がなければ、直近に終わったイベント（次のイベントが始まるまで最終結果を出す）
+//  ・集計は演者ページと同じ talentAgg_（30秒キャッシュ）を使う
+// ════════════════════════════════════════
+function publicRanking(data) {
+  const now = Date.now();
+  const evs = (getEvents().events || []).map(function(e){
+    return { id: String(e.id), name: String(e.name || ''), start: evTime_(e.startDate, e.startTime), end: evTime_(e.endDate, e.endTime) };
+  }).filter(function(e){ return e.id && e.start && e.start <= now; }).sort(function(a, b){ return b.start - a.start; });
+  const cur = evs.filter(function(e){ return now >= e.start && now <= e.end; })[0];
+  const ev = cur || evs[0];
+  if (!ev) return { ok: true, event: null, ranking: [], at: now };
+  const agg = talentAgg_(ev.id);
+  const models = talentModels_();
+  const names = {}; models.forEach(function(m){ names[m.id] = m.name; });
+  const ids = {}; models.forEach(function(m){ if (!m.hidden) ids[m.id] = 1; }); Object.keys(agg).forEach(function(id){ ids[id] = 1; });
+  const ranking = Object.keys(ids).map(function(id){
+    const a = agg[id] || { plan: 0, free: 0, paid: 0 };
+    return { modelId: id, name: names[id] || (agg[id] && agg[id].name) || id, total: a.plan + a.free + a.paid };
+  }).sort(function(a, b){ return b.total - a.total || (a.name < b.name ? -1 : 1); });
+  var rk = 0, prev = null, sum = 0;
+  ranking.forEach(function(x, i){ if (x.total !== prev) { rk = i + 1; prev = x.total; } x.rank = rk; sum += x.total; });
+  return { ok: true, event: { id: ev.id, name: ev.name, start: ev.start, end: ev.end }, ranking: ranking, total: sum, at: now };
 }
 function talentView(data) {
   // 管理者は、専用リンクの鍵なしで、どのモデルのページも見られる（モデルIDと adminToken を渡す。2026-11-25）

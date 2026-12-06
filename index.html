@@ -154,6 +154,9 @@ html,body{min-height:100vh;background:var(--bg2);font-family:"Zen Maru Gothic","
 .join-note .jn-main{font-size:14px;line-height:1.55;margin:4px 0 3px}
 .join-note .jn-main b{font-size:16px;color:#B26A00}
 .join-note .jn-ex{font-size:11px;opacity:.8}
+.rank-lnk{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin:0 0 14px;padding:12px;border:1.5px solid var(--ac);border-radius:14px;color:var(--ac);font-weight:700;font-size:14px;text-decoration:none;background:#fff}
+.rank-lnk .ti{font-size:16px}
+.rank-lnk span{width:100%;text-align:center;font-size:10.5px;font-weight:400;color:var(--sub)}
 .new-login-note{font-size:12px;line-height:1.6;color:var(--ac-d);background:var(--ac-l);border:1px solid var(--ac-m);border-radius:12px;padding:10px 14px;margin:0 0 14px}
 .login-tabs{display:flex;gap:8px;margin-bottom:16px}
 .login-tabs button{flex:1 1 0;padding:10px 6px;border-radius:12px;border:1.5px solid var(--bd);background:#fff;color:var(--tx);font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;-webkit-tap-highlight-color:transparent}
@@ -608,6 +611,8 @@ body.ia-open{overflow:hidden}
     <div class="logo">iito members</div>
     <div style="font-size:11px;color:var(--sub);margin-top:5px">推しモデル投票企画</div>
   </div>
+  <!-- ログインなしで見られるランキング（2026-12-06） -->
+  <a class="rank-lnk" href="ranking.html"><i class="ti ti-trophy"></i> ランキングを見る<span>ログインなしで見られます</span></a>
 
   <!-- セッション復元カード -->
   <div id="resume-area" style="display:none">
