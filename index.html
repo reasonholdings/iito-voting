@@ -519,6 +519,17 @@ body.ia-open{overflow:hidden}
 .mc-drag:active{cursor:grabbing;background:var(--ac-l);color:var(--ac)}
 .mc-card.mc-dragging{opacity:.6;box-shadow:0 6px 20px rgba(255,78,139,.3);transform:scale(1.03);z-index:10}
 .mc-card.mc-ed{border:2px solid var(--ac);background:var(--ac-l)}
+/* まとめて選択（2026-12-07） */
+.mc-selcover{position:absolute;inset:0;z-index:5;border-radius:14px;cursor:pointer}
+.mc-chk{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;border:2px solid var(--ac-m);background:#fff;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:900}
+.mc-card.mc-picked{border:2px solid var(--ac);background:var(--ac-l)}
+.mc-card.mc-picked .mc-chk{background:var(--ac);border-color:var(--ac)}
+.mc-selbar{display:none;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;width:calc(100% - 24px);max-width:640px;background:#fff;border:1.5px solid var(--ac);border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:10px 12px;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.mc-selbar.on{display:flex}
+.mc-selct{font-size:13px;font-weight:700;color:var(--ac-d)}
+.mc-selbtns{display:flex;gap:6px;flex-wrap:wrap}
+.mc-selbtns button{padding:8px 12px;font-size:12px}
+.mc-sec-all{margin-left:auto;font-size:11px;padding:3px 10px;border:1px solid var(--ac-m);border-radius:999px;background:#fff;color:var(--ac-d);cursor:pointer}
 .mav-w{position:relative;width:56px;height:56px;margin:0 auto 10px}
 .mav{width:56px;height:56px;border-radius:50%;background:var(--bg2);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--sub);overflow:hidden;cursor:pointer}
 .mav img{width:100%;height:100%;object-fit:cover}
@@ -1078,8 +1089,10 @@ body.ia-open{overflow:hidden}
     <!-- 見出しと「新規登録」：スクロールしても上に残る（2026-11-22） -->
     <div class="mc-sticky">
       <span class="grp-lbl">モデル一覧 <span id="mc-total" style="letter-spacing:0;text-transform:none"></span></span>
-      <button class="btn-add" onclick="openMcForm('add','japan')"><i class="ti ti-plus" style="font-size:11px"></i> 新規登録</button>
+      <span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn-ghost-sm" id="mc-sel-btn" onclick="toggleMcSelMode()"><i class="ti ti-checkbox" style="font-size:12px"></i> まとめて選択</button><button class="btn-add" onclick="openMcForm('add','japan')"><i class="ti ti-plus" style="font-size:11px"></i> 新規登録</button></span>
     </div>
+    <!-- まとめて選択中：選んだモデルを一括で表示・非表示（2026-12-07） -->
+    <div class="mc-selbar" id="mc-selbar"><span class="mc-selct" id="mc-selct">0名を選択中</span><span class="mc-selbtns"><button type="button" class="btn-ghost-sm" onclick="applyMcSel(false)"><i class="ti ti-eye" style="font-size:12px"></i> 表示にする</button><button type="button" class="btn-sm-rd-out" onclick="applyMcSel(true)"><i class="ti ti-eye-off" style="font-size:12px"></i> 非表示にする</button><button type="button" class="btn-ghost-sm" onclick="toggleMcSelMode(false)">やめる</button></span></div>
     <div class="grp-hd mc-grp-hd" id="mc-jp-hd"><span class="grp-lbl">iito JAPAN <span class="mc-grp-ct" id="mc-jp-ct"></span></span></div>
     <div id="mc-jp"></div>
     <div class="grp-hd mc-grp-hd" id="mc-os-hd"><span class="grp-lbl">iito OSAKA <span class="mc-grp-ct" id="mc-os-ct"></span></span>
@@ -1719,6 +1732,34 @@ function findMod(id){
 }
 function saveMod(){ls(LS.models,models);pushModels();}
 // グループ（iito OSAKA など）のモデルを一括で表示・非表示にする（2026-12-07）
+// まとめて選択（2026-12-07）：カードを押して選び、選んだモデルを一括で表示・非表示にする
+let mcSel=null; // 選択中のモデルID（Set）。null＝選択モードではない
+function toggleMcSelMode(on){
+  if(on===undefined)on=!mcSel;
+  mcSel=on?new Set():null;
+  const b=document.getElementById('mc-sel-btn');if(b)b.innerHTML=on?'<i class="ti ti-x" style="font-size:12px"></i> 選択をやめる':'<i class="ti ti-checkbox" style="font-size:12px"></i> まとめて選択';
+  updMcSelBar();renderMcGrids();
+}
+function updMcSelBar(){
+  const bar=document.getElementById('mc-selbar');if(!bar)return;
+  bar.classList.toggle('on',!!mcSel);
+  const c=document.getElementById('mc-selct');if(c&&mcSel)c.textContent=`${mcSel.size}名を選択中`;
+}
+function toggleMcPick(id){if(!mcSel)return;if(mcSel.has(id))mcSel.delete(id);else mcSel.add(id);updMcSelBar();renderMcGrids();}
+function pickMcSection(btn){
+  if(!mcSel)return;const ids=(btn.getAttribute('data-ids')||'').split(',').filter(Boolean);
+  const all=ids.every(id=>mcSel.has(id));ids.forEach(id=>all?mcSel.delete(id):mcSel.add(id));updMcSelBar();renderMcGrids();
+}
+function applyMcSel(hide){
+  if(!mcSel||!mcSel.size){alert('モデルを選んでください。（カードを押すと選べます）');return;}
+  const ms=allMod().filter(m=>mcSel.has(m.id));
+  const target=ms.filter(m=>!!m.hidden!==hide);
+  if(!target.length){alert(`選んだモデルは、すでに全員${hide?'非表示':'表示'}です。`);return;}
+  const names=target.slice(0,8).map(m=>m.name).join('、')+(target.length>8?` ほか${target.length-8}名`:'');
+  if(!confirm(`次の${target.length}名を${hide?'非表示':'表示'}にしますか？\n${names}\n（投票者の画面${hide?'から消えます':'に出るようになります'}）`))return;
+  target.forEach(m=>{m.hidden=hide;});
+  saveMod();buildGrids();toggleMcSelMode(false);
+}
 function setGroupHidden(grp,hide){
   const list=models[grp]||[];
   const target=list.filter(m=>!!m.hidden!==hide);
@@ -3587,6 +3628,7 @@ function switchATab(tab){
   if(tab==='result')renderResult();
   if(tab==='member')renderMember();
   if(tab==='carry')renderCarry();
+  if(tab!=='model'&&mcSel)toggleMcSelMode(false); // 別のタブへ移ったら、まとめて選択をやめる
   if(tab==='model')renderMcGrids();
   if(tab==='fan')renderFanTab(true);
   if(tab==='talent')renderTalentLinks();
@@ -4351,7 +4393,8 @@ function renderMcGrid(grp){
   const tgt=(sec.key==='hidden'&&hbox)?hbox:box;
   const hd=document.createElement('div');hd.className='mc-sec-hd'+(sec.key==='hidden'?' hid':'');
   hd.innerHTML=`<i class="ti ${sec.key==='hidden'?'ti-eye-off':'ti-star'}" style="font-size:13px"></i>${sec.label}<span class="ct">${sec.list.length}名</span>`
-    +(sec.key==='hidden'?'':`<button type="button" class="mc-sec-add" onclick="openMcForm('add','${grp}',null,'${sec.key==='none'?'':sec.key}')"><i class="ti ti-plus" style="font-size:11px"></i> ${sec.key==='none'?'追加':sec.label+'に追加'}</button>`);
+    +(mcSel?(sec.list.length?`<button type="button" class="mc-sec-all" onclick="pickMcSection(this)" data-ids="${sec.list.map(m=>m.id).join(',')}">${sec.list.every(m=>mcSel.has(m.id))?'この欄の選択を外す':'この欄を全部選ぶ'}</button>`:'')
+      :(sec.key==='hidden'?'':`<button type="button" class="mc-sec-add" onclick="openMcForm('add','${grp}',null,'${sec.key==='none'?'':sec.key}')"><i class="ti ti-plus" style="font-size:11px"></i> ${sec.key==='none'?'追加':sec.label+'に追加'}</button>`));
   tgt.appendChild(hd);
   if(!sec.list.length){const em=document.createElement('div');em.className='mc-sec-empty';em.textContent='このランクのモデルはいません。';tgt.appendChild(em);}
   const grid=document.createElement('div');grid.className='mc-grid';grid.setAttribute('data-sec',sec.key);tgt.appendChild(grid);
@@ -4362,6 +4405,7 @@ function renderMcGrid(grp){
     const hiddenBadge=m.hidden?`<div style="font-size:9px;color:#fff;background:#b0b0b0;border-radius:999px;padding:1px 7px;display:inline-block;margin-top:2px">非表示</div>`:'';
     const rankBadge=RANKS.includes(m.rank)?`<div style="font-size:9px;color:var(--ac-d);background:var(--ac-l);border:.5px solid var(--ac-m);border-radius:999px;padding:1px 7px;display:inline-block;margin-top:2px;margin-left:3px">${m.rank}</div>`:'';
     card.innerHTML=`<div class="mc-drag" title="ドラッグで並べ替え"><i class="ti ti-grip-vertical" style="font-size:13px"></i></div><div class="mav-w"><div class="mav" onclick="openMcForm('edit','${grp}','${m.id}')"${m.hidden?' style="opacity:.45"':''}>${avC}</div><div class="mav-cam" onclick="openMcForm('edit','${grp}','${m.id}')"><i class="ti ti-camera" style="font-size:10px;color:#fff"></i></div></div><div class="mc-nm">${m.name}</div>${hiddenBadge}${rankBadge}<div class="mc-acts"><button class="mc-edit" onclick="openMcForm('edit','${grp}','${m.id}')"><i class="ti ti-edit" style="font-size:11px"></i> 編集</button><button class="mc-del" onclick="confirmMcDel('${m.id}')"><i class="ti ti-trash" style="font-size:11px"></i></button></div>`;
+    if(mcSel){card.classList.toggle('mc-picked',mcSel.has(m.id));card.insertAdjacentHTML('beforeend',`<div class="mc-selcover" onclick="toggleMcPick('${m.id}')"><span class="mc-chk">${mcSel.has(m.id)?'✓':''}</span></div>`);}
     grid.appendChild(card);
   });
   // ドラッグ並べ替えを有効化（同じランクの中だけで並べ替え）
