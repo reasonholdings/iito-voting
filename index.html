@@ -537,6 +537,9 @@ body.ia-open{overflow:hidden}
 .mc-grp-hd{margin:18px 0 0}
 .mc-grp-hd .grp-lbl{font-size:13px;font-weight:700;color:var(--tx,#333);letter-spacing:.04em;text-transform:none}
 .mc-grp-ct{font-size:11px;font-weight:400;color:var(--sub);margin-left:6px}
+.mc-grp-hd#mc-os-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.mc-bulk{display:flex;gap:6px;flex-wrap:wrap}
+.mc-bulk .btn-ghost-sm{padding:5px 10px;font-size:11px}
 .mc-sticky{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 -4px 4px;padding:10px 4px;background:var(--bg);border-bottom:1px solid var(--bd)}
 .grp-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;margin-top:20px}
 .grp-hd:first-of-type{margin-top:0}
@@ -1079,7 +1082,9 @@ body.ia-open{overflow:hidden}
     </div>
     <div class="grp-hd mc-grp-hd" id="mc-jp-hd"><span class="grp-lbl">iito JAPAN <span class="mc-grp-ct" id="mc-jp-ct"></span></span></div>
     <div id="mc-jp"></div>
-    <div class="grp-hd mc-grp-hd" id="mc-os-hd"><span class="grp-lbl">iito OSAKA <span class="mc-grp-ct" id="mc-os-ct"></span></span></div>
+    <div class="grp-hd mc-grp-hd" id="mc-os-hd"><span class="grp-lbl">iito OSAKA <span class="mc-grp-ct" id="mc-os-ct"></span></span>
+      <!-- iito OSAKA のモデルを一括で表示・非表示（2026-12-07） -->
+      <span class="mc-bulk"><button type="button" class="btn-ghost-sm" onclick="setGroupHidden('osaka',false)"><i class="ti ti-eye" style="font-size:12px"></i> 全員を表示</button><button type="button" class="btn-ghost-sm" onclick="setGroupHidden('osaka',true)"><i class="ti ti-eye-off" style="font-size:12px"></i> 全員を非表示</button></span></div>
     <div id="mc-os"></div>
     <!-- 非表示のモデル：JAPAN・OSAKAとも一番下にまとめる -->
     <div id="mc-hid-wrap" style="display:none">
@@ -1713,6 +1718,17 @@ function findMod(id){
   return allMod().find(m=>m.name===id)||null; // 後方互換
 }
 function saveMod(){ls(LS.models,models);pushModels();}
+// グループ（iito OSAKA など）のモデルを一括で表示・非表示にする（2026-12-07）
+function setGroupHidden(grp,hide){
+  const list=models[grp]||[];
+  const target=list.filter(m=>!!m.hidden!==hide);
+  const label=grp==='osaka'?'iito OSAKA':'iito JAPAN';
+  if(!list.length){alert(label+'のモデルが登録されていません。');return;}
+  if(!target.length){alert(`${label}のモデルは、すでに全員${hide?'非表示':'表示'}です。`);return;}
+  if(!confirm(`${label}のモデル${target.length}名を、まとめて${hide?'非表示':'表示'}にしますか？\n（投票者の画面${hide?'から消えます':'に出るようになります'}）`))return;
+  target.forEach(m=>{m.hidden=hide;});
+  saveMod();buildGrids();renderMcGrids();
+}
 function getActiveEvId(){
   // 【重要】投票データの読み書きに使うイベントIDは、必ずバナー表示中のイベント(getActEv)と一致させる。
   //  以前は「activeな最初のイベント」を返していたが、終了後もactive=trueで残ったイベントを
