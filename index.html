@@ -896,7 +896,7 @@ body.ia-open{overflow:hidden}
 <div class="overlay" id="gh-modal" onclick="if(event.target===this)closeGhModal()">
   <div class="mbox gh-mbox">
     <div class="gh-mhd"><h3 style="margin:0">票の履歴</h3><button class="gh-close" onclick="closeGhModal()" aria-label="閉じる"><i class="ti ti-x"></i></button></div>
-    <div class="mp-note" style="margin:4px 0 10px">プランの支払いが確定したときに付与された票と、投票で使った票です（2026年11月までは毎月1日に付与）。票は古いものから順に使われ、付与された月の翌々月の末日まで使えます。</div>
+    <div class="mp-note" style="margin:4px 0 10px">毎月1日に付与された票と、投票で使った票です。票は古いものから順に使われ、付与された月の翌々月の末日まで使えます。</div>
     <div id="gh-full"></div>
     <div class="mp-update-note"><i class="ti ti-refresh" style="vertical-align:-2px"></i> 会員情報は、投票イベントの期間外は<b>毎週月曜日</b>、期間中は<b>毎日12:00</b>に更新します。付与の履歴は、更新のあとに反映されます。</div>
   </div>
@@ -1639,9 +1639,9 @@ async function pullOshi(){
 // 指定会員が指定termで付与された「プラン票の合計」（プラン変更で積み上がった今月の票）
 // プランの上下（数字が大きいほど上）
 const PLAN_RANK={supporter:1,partner:2,producer:3};
-// 【2026-12 ルール変更】2026年12月期からは「支払いが確定した日に、そのプランの票を付与」する（毎月1日の一斉付与はやめる）。
-//  11月期までは従来どおり（毎月1日に、前月の支払いがまだ有効な会員へ付与）。GASの PAY_GRANT_FROM と合わせること
-const PAY_GRANT_FROM=202612;
+// 【2026-12-11 運営判断で元に戻す】票の付与は「毎月1日に、その時点のプランの票を付与」（支払い日ごとの付与はやめる）。
+//  支払い日ごとの付与に切り替える月を遠い将来（9999年12月）にして、すべての月で毎月1日の付与にする。GASの PAY_GRANT_FROM と合わせること
+const PAY_GRANT_FROM=999912;
 function isPayGrantTerm(term){return termRank(term)>=PAY_GRANT_FROM;}
 // その月に、このプランより上のプランの付与が既にあるか（＝今回はダウングレードなので付与しない）
 function grantedTotalFor(nick,term){
