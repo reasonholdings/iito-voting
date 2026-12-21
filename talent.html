@@ -126,6 +126,7 @@ body.tv .tabs button.on{background:#2C2C34;color:var(--tx2)}
 .c.z{opacity:.35}
 .vt{display:flex;flex-direction:column;gap:4px}
 .vh,.vr{display:grid;grid-template-columns:30px minmax(0,1fr) 46px 40px 40px 58px;align-items:center;gap:6px;padding:0 12px}
+.vtitle{font-size:16px;font-weight:900;margin:14px 0 8px;color:var(--tx2,var(--tx))}
 .vh{font-size:11px;color:var(--sub2);padding-bottom:2px}
 .vh .qh{text-align:right}
 .vh .qh.p{color:#C9B8FB}.vh .qh.y{color:#FFCD94}.vh .qh.f{color:#A8E0F7}
@@ -365,7 +366,9 @@ async function loadTalent(){
   const had=!!view.data;
   if(!r.ok&&ADMV){if(r.error==='admin_required'){admTok='';try{sessionStorage.removeItem('talent_adm');}catch(e){}renderAdminLogin('もう一度ログインしてください。');}else showErr('表示できませんでした','モデルが見つかりません。一覧から開き直してください。');stopTimer();return;}
   if(!r.ok){showErr('このリンクは使えません','リンクの有効期限が切れたか、停止されています。運営にお問い合わせください。');stopTimer();return;}
-  view.data=r;if(r.event)view.evId=r.event.id;
+  // 表示するイベントは、管理者がイベントを選んだときだけ固定する。それ以外は毎回サーバーが選ぶ最新のイベントを出す
+  //  （以前は最初に開いたときのイベントを覚えてしまい、開いたままだと新しいイベントに切り替わらなかった。2026-12-21）
+  view.data=r;
   renderTalent();
   if(had)setBusy(false,true);
 }
@@ -505,8 +508,11 @@ function renderTalent(){
   if(view.tab==='voters'){
     // 1人1行：順位・名前・プラン・有料・無料・合計を横に並べる（見出しは上に1回だけ）
     const z=(v,c)=>`<span class="q ${c}${v?'':' z'}">${num(v)}</span>`;
-    body=vs.length?`<div class="ban-top">この画面のスクショ：<b>送信・掲載 NG</b>（違反は失格）</div><div class="vt"><div class="vh"><span>順位</span><span>名前</span><span class="qh p">プラン</span><span class="qh y">有料</span><span class="qh f">無料</span><span class="qh">合計</span></div>${vs.map(v=>`<div class="vr${k(v.rank)}"><span class="n">${v.rank}</span><span class="nm">${esc(v.nick)}</span>${z(v.plan,'p')}${z(v.paid,'y')}${z(v.free,'f')}<span class="tv2">${num(v.total)}</span></div>`).join('')}</div>`
-      :'<div class="empty">まだ投票がありません。</div>';
+    // 見出し：どのイベントの投票者かを分かるようにする（イベント名の「」の中があればそれを使う。2026-12-21）
+    const evShort=((d.event.name||'').match(/「([^」]+)」/)||[])[1]||d.event.name||'';
+    const vTitle=`<div class="vtitle">「${esc(evShort)}」で投票した人一覧</div>`;
+    body=vs.length?`${vTitle}<div class="ban-top">この画面のスクショ：<b>送信・掲載 NG</b>（違反は失格）</div><div class="vt"><div class="vh"><span>順位</span><span>名前</span><span class="qh p">プラン</span><span class="qh y">有料</span><span class="qh f">無料</span><span class="qh">合計</span></div>${vs.map(v=>`<div class="vr${k(v.rank)}"><span class="n">${v.rank}</span><span class="nm">${esc(v.nick)}</span>${z(v.plan,'p')}${z(v.paid,'y')}${z(v.free,'f')}<span class="tv2">${num(v.total)}</span></div>`).join('')}</div>`
+      :`${vTitle}<div class="empty">まだ投票がありません。</div>`;
   }else{
     body=`<div class="ok-top">この画面のスクショ：<b>SNS掲載 OK</b></div><div class="list">${rs.map(x=>`<div class="r${k(x.rank)}${x.me?' me':''}"><span class="n">${x.rank}</span><span class="b"><span class="nm">${esc(x.name)}</span>${x.me?'<span class="pt you">あなた</span>':''}</span><span class="v">${num(x.total)}<small>票</small></span></div>`).join('')}</div>`;
   }
