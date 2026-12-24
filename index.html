@@ -4765,7 +4765,7 @@ async function loadPaidCSV(input){
       if(marks[mark]){dup++;return;}marks[mark]=1;
       const d=_parsePayDate(dateS);if(!d){noDate++;return;}
       if(!minD||d<minD)minD=d;if(!maxD||d>maxD)maxD=d;
-      const ev=events.find(e=>{const a=getEvStart(e),b=getEvEnd(e);return a&&b&&d>=a&&d<=b;});
+      const ev=events.find(e=>{const a=getEvStart(e),b=getEvEnd(e);return a&&b&&d>=a&&d<b.getTime()+60000;}); // 終了「21:59」は21:59:59までの購入を含める
       if(!ev){noEvent.n++;noEvent.v+=votes;return;}
       const mod=_findModelByItemName(mm[1]);
       if(!mod){unknownModel[mm[1].trim()]=(unknownModel[mm[1].trim()]||0)+votes;return;}
